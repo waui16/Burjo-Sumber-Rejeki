@@ -1,0 +1,6 @@
+{
+  "name": "Burjo Sumber Rejeki",
+  "description": "Sistem Informasi Pemesanan Makanan, Minuman, dan Dashboard Admin Real-Time Burjo Sumber Rejeki terintegrasi Supabase dan Vercel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
