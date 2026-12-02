@@ -6,7 +6,6 @@ import { AdminPage } from './pages/AdminPage';
 import { BerandaPage } from './pages/BerandaPage';
 import { MenuPage } from './pages/MenuPage';
 import { PesananPage } from './pages/PesananPage';
-import { StrategiErdPage } from './pages/StrategiErdPage';
 
 function PageRouter() {
   const { page, error, refreshAll } = useStore();
@@ -34,8 +33,7 @@ function PageRouter() {
         {page === 'beranda' && <BerandaPage />}
         {page === 'menu' && <MenuPage />}
         {page === 'pesanan' && <PesananPage />}
-        {page === 'tentang' && <StrategiErdPage />}
-        {page === 'admin' && <AdminPage />}
+        {page === 'login' && <AdminPage />}
       </div>
 
       <Footer />

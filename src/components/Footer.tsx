@@ -24,11 +24,8 @@ export function Footer() {
             <button type="button" onClick={() => navigate('pesanan')} className="hover:text-stone-900 cursor-pointer">
               Lacak Pesanan
             </button>
-            <button type="button" onClick={() => navigate('tentang')} className="hover:text-stone-900 cursor-pointer">
-              Strategi &amp; ERD
-            </button>
-            <button type="button" onClick={() => navigate('admin')} className="hover:text-stone-900 cursor-pointer">
-              Dashboard Admin
+            <button type="button" onClick={() => navigate('login')} className="hover:text-stone-900 cursor-pointer">
+              Login Admin
             </button>
           </nav>
         </div>

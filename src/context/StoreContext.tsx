@@ -10,7 +10,7 @@ import type {
   RealtimeEventMessage,
 } from '../types';
 
-export type AppPage = 'beranda' | 'menu' | 'pesanan' | 'tentang' | 'admin';
+export type AppPage = 'beranda' | 'menu' | 'pesanan' | 'login';
 
 export interface CartItem {
   menu: Menu;
@@ -53,8 +53,7 @@ function pathToPage(pathname: string): AppPage {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/menu') return 'menu';
   if (clean === '/pesanan') return 'pesanan';
-  if (clean === '/tentang' || clean === '/strategi' || clean === '/erd') return 'tentang';
-  if (clean === '/admin') return 'admin';
+  if (clean === '/login' || clean === '/admin') return 'login';
   return 'beranda';
 }
 
@@ -64,10 +63,8 @@ function pageToPath(page: AppPage): string {
       return '/menu';
     case 'pesanan':
       return '/pesanan';
-    case 'tentang':
-      return '/tentang';
-    case 'admin':
-      return '/admin';
+    case 'login':
+      return '/login';
     default:
       return '/';
   }

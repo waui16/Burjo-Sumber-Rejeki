@@ -191,17 +191,10 @@ export function BerandaPage() {
         <div className="lg:col-span-5 flex flex-wrap lg:justify-end gap-3">
           <button
             type="button"
-            onClick={() => navigate('tentang')}
-            className="px-4 py-2.5 text-sm font-semibold text-stone-800 border border-stone-300 rounded-lg hover:bg-stone-50 cursor-pointer"
-          >
-            Pelajari Strategi &amp; ERD
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('admin')}
+            onClick={() => navigate('login')}
             className="px-4 py-2.5 text-sm font-semibold text-white bg-stone-900 rounded-lg hover:bg-stone-800 cursor-pointer"
           >
-            Buka Dashboard Admin
+            Login Admin
           </button>
         </div>
       </section>

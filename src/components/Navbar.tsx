@@ -6,8 +6,7 @@ const NAV_ITEMS: Array<{ id: AppPage; label: string }> = [
   { id: 'beranda', label: 'Beranda' },
   { id: 'menu', label: 'Menu' },
   { id: 'pesanan', label: 'Lacak Pesanan' },
-  { id: 'tentang', label: 'Strategi & ERD' },
-  { id: 'admin', label: 'Admin' },
+  { id: 'login', label: 'Login' },
 ];
 
 export function Navbar() {
@@ -31,7 +30,7 @@ export function Navbar() {
           Burjo Sumber Rejeki
         </button>
 
-        {/* Zone 2: 5 Clean Single-Line Navigation Links */}
+        {/* Zone 2: 4 Clean Single-Line Navigation Links */}
         <nav className="hidden md:flex items-center gap-7" aria-label="Navigasi utama">
           {NAV_ITEMS.map((item) => {
             const active = page === item.id;
