@@ -59,8 +59,8 @@ export function BerandaPage() {
             </div>
           ) : (
             <img
-              src="/src/assets/images/hero_burjo_counter_1796131195008.jpg"
-              alt="Suasana konter sajian hangat Burjo Sumber Rejeki dengan Bubur Kacang Ijo dan Indomie Goreng"
+              src="/src/assets/images/hero_burjo_warung.jpg"
+              alt="Tampak depan Warung Makan Indomie (Warmindo) Burjo Sumber Rejeki"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgError(true)}
               className="w-full h-full lg:h-full object-cover"
