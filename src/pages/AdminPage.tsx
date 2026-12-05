@@ -9,22 +9,50 @@ import {
   Plus,
   Radio,
   Trash2,
+  Upload,
   Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { resolveMenuImageSrc } from '../components/MenuImage';
 import { useStore } from '../context/StoreContext';
 import { api, formatRupiah } from '../lib/api';
 import type { Menu, Pelanggan, StatusPesanan } from '../types';
 
 type AdminTab = 'pesanan' | 'menu' | 'pelanggan';
 
-const IMAGE_PRESETS = [
-  { label: 'Indomie / Mie Instan', url: '/src/assets/images/menu_indomie_goreng_1796131193628.jpg' },
-  { label: 'Bubur Kacang Ijo / Ketan', url: '/src/assets/images/menu_bubur_burjo_1796131193072.jpg' },
-  { label: 'Es Teh / Minuman', url: '/src/assets/images/menu_es_teh_1796131195130.jpg' },
-  { label: 'Gorengan / Snack', url: '/src/assets/images/menu_gorengan_1796131196114.jpg' },
-];
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+// Memperkecil foto agar ringan disimpan di database (maks 800px, JPEG).
+function compressImage(file: File, maxSize = 800, quality = 0.8): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas tidak tersedia'));
+        return;
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Gambar tidak dapat dibaca'));
+    };
+    img.src = url;
+  });
+}
 
 export function AdminPage() {
   const {
@@ -67,7 +95,7 @@ export function AdminPage() {
   const [menuStok, setMenuStok] = useState('20');
   const [menuKategori, setMenuKategori] = useState('1');
   const [menuDeskripsi, setMenuDeskripsi] = useState('');
-  const [menuGambar, setMenuGambar] = useState(IMAGE_PRESETS[0].url);
+  const [menuGambar, setMenuGambar] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
 
@@ -176,7 +204,7 @@ export function AdminPage() {
     setMenuStok('25');
     setMenuKategori(String(kategori[0]?.id_kategori || 1));
     setMenuDeskripsi('');
-    setMenuGambar(IMAGE_PRESETS[0].url);
+    setMenuGambar('');
     setMenuFormOpen(true);
   };
 
@@ -187,8 +215,27 @@ export function AdminPage() {
     setMenuStok(String(item.stok));
     setMenuKategori(String(item.id_kategori));
     setMenuDeskripsi(item.deskripsi || '');
-    setMenuGambar(item.gambar_url || IMAGE_PRESETS[0].url);
+    setMenuGambar(item.gambar_url || '');
     setMenuFormOpen(true);
+  };
+
+  const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      notify('err', 'File harus berupa gambar (JPG, PNG, atau WebP).');
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      notify('err', 'Ukuran foto maksimal 10 MB.');
+      return;
+    }
+    try {
+      setMenuGambar(await compressImage(file));
+    } catch {
+      notify('err', 'Foto tidak dapat dibaca. Coba pilih file gambar lain.');
+    }
   };
 
   const handleSaveMenu = async (e: React.FormEvent) => {
@@ -201,7 +248,7 @@ export function AdminPage() {
         stok: Math.floor(Number(menuStok)),
         id_kategori: Number(menuKategori),
         deskripsi: menuDeskripsi.trim() || null,
-        gambar_url: menuGambar.trim() || null,
+        gambar_url: menuGambar,
       };
       if (editingMenu) {
         await api.updateMenu(adminToken, editingMenu.id_menu, payload);
@@ -692,18 +739,41 @@ export function AdminPage() {
                       <label htmlFor="m-img" className="block text-xs font-medium text-stone-700 mb-1">
                         Foto Sajian
                       </label>
-                      <select
-                        id="m-img"
-                        value={menuGambar}
-                        onChange={(e) => setMenuGambar(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
-                      >
-                        {IMAGE_PRESETS.map((preset) => (
-                          <option key={preset.label} value={preset.url}>
-                            {preset.label}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={resolveMenuImageSrc({ gambar_url: menuGambar, id_kategori: Number(menuKategori) })}
+                          alt="Pratinjau foto sajian"
+                          className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-stone-100 shrink-0"
+                        />
+                        <div className="flex flex-col gap-1.5 min-w-0">
+                          <label
+                            htmlFor="m-img"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 border border-stone-300 rounded-lg bg-white hover:bg-stone-50 cursor-pointer"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{menuGambar ? 'Ganti Foto' : 'Pilih Foto'}</span>
+                          </label>
+                          <input
+                            id="m-img"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageFile}
+                            className="sr-only"
+                          />
+                          {menuGambar && (
+                            <button
+                              type="button"
+                              onClick={() => setMenuGambar('')}
+                              className="text-xs text-red-600 hover:underline text-left cursor-pointer"
+                            >
+                              Hapus foto
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-stone-500 mt-1">
+                        JPG, PNG, atau WebP. Jika kosong, dipakai foto bawaan kategori.
+                      </p>
                     </div>
                     <div className="sm:col-span-2">
                       <label htmlFor="m-desc" className="block text-xs font-medium text-stone-700 mb-1">

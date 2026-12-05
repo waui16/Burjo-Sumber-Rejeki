@@ -11,7 +11,9 @@ const FALLBACK_BY_KATEGORI: Record<number, string> = {
 };
 
 export function resolveMenuImageSrc(item: Pick<Menu, 'gambar_url' | 'id_kategori'>): string {
-  if (item.gambar_url && (item.gambar_url.startsWith('/') || item.gambar_url.startsWith('https://'))) {
+  if (item.gambar_url && (item.gambar_url.startsWith('/') ||
+      item.gambar_url.startsWith('https://') ||
+      item.gambar_url.startsWith('data:image/'))) {
     return item.gambar_url;
   }
   return FALLBACK_BY_KATEGORI[item.id_kategori] || '/src/assets/images/menu_indomie_goreng_1796131193628.jpg';
