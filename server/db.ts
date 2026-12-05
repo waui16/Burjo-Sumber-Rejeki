@@ -444,11 +444,16 @@ export async function listPesananLengkap(query?: string): Promise<PesananLengkap
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<PesananLengkap> {
-  const cleanNama = input.nama.trim();
-  const cleanHp = input.no_hp.trim();
-  if (!cleanNama || !cleanHp) {
-    throw new Error('Nama pelanggan dan nomor HP wajib diisi.');
+  const tipePesanan = input.tipe_pesanan || 'Makan di Tempat';
+  const rawNama = (input.nama ?? '').trim();
+  const rawHp = (input.no_hp ?? '').trim();
+  // Makan di Tempat boleh tanpa nama dan nomor HP; layanan lain tetap wajib.
+  if (tipePesanan !== 'Makan di Tempat' && (!rawNama || !rawHp)) {
+    throw new Error('Nama pelanggan dan nomor HP wajib diisi untuk Bawa Pulang atau pesanan online.');
   }
+  const cleanNama = rawNama || 'Pelanggan Umum';
+  const cleanHp = rawHp || '-';
+  const tanpaNomor = cleanHp === '-';
   if (!Array.isArray(input.items) || input.items.length === 0) {
     throw new Error('Pilih minimal 1 item menu untuk membuat pesanan.');
   }
@@ -480,7 +485,9 @@ export async function createOrder(input: CreateOrderInput): Promise<PesananLengk
 
     // Find or insert pelanggan
     let pelangganRow: Pelanggan | null = null;
-    const { data: existingPel } = await sb.from('pelanggan').select('*').eq('no_hp', cleanHp).limit(1);
+    let pelQuery = sb.from('pelanggan').select('*').eq('no_hp', cleanHp);
+    if (tanpaNomor) pelQuery = pelQuery.eq('nama', cleanNama);
+    const { data: existingPel } = await pelQuery.limit(1);
     if (existingPel && existingPel.length > 0) {
       pelangganRow = existingPel[0] as Pelanggan;
     } else {
@@ -500,7 +507,7 @@ export async function createOrder(input: CreateOrderInput): Promise<PesananLengk
         total_harga: totalHarga,
         status: 'Diproses',
         id_pelanggan: pelangganRow.id_pelanggan,
-        tipe_pesanan: input.tipe_pesanan || 'Makan di Tempat',
+        tipe_pesanan: tipePesanan,
         catatan: input.catatan?.trim() || null,
       })
       .select('*')
@@ -574,12 +581,14 @@ export async function createOrder(input: CreateOrderInput): Promise<PesananLengk
     computedItems.push({ menu: foundMenu, jumlah: qty, subtotal });
   }
 
-  let pelangganRow = state.pelanggan.find((p) => p.no_hp === cleanHp);
+  let pelangganRow = state.pelanggan.find(
+    (p) => p.no_hp === cleanHp && (!tanpaNomor || p.nama === cleanNama)
+  );
   if (!pelangganRow) {
     const nextPelId = state.pelanggan.reduce((max, p) => Math.max(max, p.id_pelanggan), 0) + 1;
     pelangganRow = { id_pelanggan: nextPelId, nama: cleanNama, no_hp: cleanHp };
     state.pelanggan.push(pelangganRow);
-  } else {
+  } else if (!tanpaNomor) {
     pelangganRow.nama = cleanNama;
   }
 
@@ -590,7 +599,7 @@ export async function createOrder(input: CreateOrderInput): Promise<PesananLengk
     total_harga: totalHarga,
     status: 'Diproses',
     id_pelanggan: pelangganRow.id_pelanggan,
-    tipe_pesanan: input.tipe_pesanan || 'Makan di Tempat',
+    tipe_pesanan: tipePesanan,
     catatan: input.catatan?.trim() || null,
     created_at: new Date().toISOString(),
   };

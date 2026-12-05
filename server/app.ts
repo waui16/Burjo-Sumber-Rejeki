@@ -116,8 +116,8 @@ export function createApiApp(onBroadcast?: BroadcastFn): Express {
   app.post('/api/pesanan', async (req: Request, res: Response) => {
     try {
       const body = req.body as Partial<CreateOrderInput>;
-      if (!body || typeof body.nama !== 'string' || typeof body.no_hp !== 'string') {
-        res.status(400).json({ error: 'Nama dan nomor HP wajib diisi.' });
+      if (!body) {
+        res.status(400).json({ error: 'Data pesanan tidak valid.' });
         return;
       }
       if (!['Tunai', 'QRIS', 'Transfer'].includes(String(body.metode_pembayaran))) {
@@ -130,8 +130,8 @@ export function createApiApp(onBroadcast?: BroadcastFn): Express {
       }
 
       const created = await createOrder({
-        nama: body.nama,
-        no_hp: body.no_hp,
+        nama: typeof body.nama === 'string' ? body.nama : '',
+        no_hp: typeof body.no_hp === 'string' ? body.no_hp : '',
         metode_pembayaran: body.metode_pembayaran as CreateOrderInput['metode_pembayaran'],
         tipe_pesanan: body.tipe_pesanan,
         catatan: body.catatan,

@@ -27,10 +27,13 @@ export function CartDrawer() {
 
   if (!cartOpen) return null;
 
+  // Nama dan nomor HP hanya wajib untuk Bawa Pulang dan pesanan online.
+  const dataWajib = tipePesanan !== 'Makan di Tempat';
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (!nama.trim() || !noHp.trim()) {
+    if (dataWajib && (!nama.trim() || !noHp.trim())) {
       setFormError('Masukkan nama pelanggan dan nomor HP aktif.');
       return;
     }
@@ -158,12 +161,12 @@ export function CartDrawer() {
 
                 <div>
                   <label htmlFor="cust-name" className="block text-xs font-medium text-stone-700 mb-1">
-                    Nama Pelanggan
+                    Nama Pelanggan{!dataWajib && ' (opsional)'}
                   </label>
                   <input
                     id="cust-name"
                     type="text"
-                    required
+                    required={dataWajib}
                     value={nama}
                     onChange={(e) => setNama(e.target.value)}
                     placeholder="Contoh: Ardi / Budi"
@@ -173,12 +176,12 @@ export function CartDrawer() {
 
                 <div>
                   <label htmlFor="cust-phone" className="block text-xs font-medium text-stone-700 mb-1">
-                    Nomor HP / WhatsApp
+                    Nomor HP / WhatsApp{!dataWajib && ' (opsional)'}
                   </label>
                   <input
                     id="cust-phone"
                     type="tel"
-                    required
+                    required={dataWajib}
                     value={noHp}
                     onChange={(e) => setNoHp(e.target.value)}
                     placeholder="Contoh: 081234567890"
