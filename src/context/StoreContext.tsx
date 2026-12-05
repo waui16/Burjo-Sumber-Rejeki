@@ -87,10 +87,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [realtimeSource, setRealtimeSource] = useState<'supabase' | 'websocket' | 'polling'>('websocket');
 
   const refreshLockRef = useRef(false);
+  const refreshPendingRef = useRef(false);
 
   const refreshAll = useCallback(async () => {
-    if (refreshLockRef.current) return;
+    // Jika sedang memuat, tandai agar dimuat ulang sekali lagi setelah selesai
+    // (supaya perubahan stok yang datang belakangan tidak terlewat).
+    if (refreshLockRef.current) {
+      refreshPendingRef.current = true;
+      return;
+    }
     refreshLockRef.current = true;
+    do {
+    refreshPendingRef.current = false;
     try {
       const [katData, menuData, pesananData, analyticsData] = await Promise.all([
         api.getKategori(),
@@ -121,8 +129,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setError(err instanceof Error ? err.message : 'Gagal memuat data sistem.');
     } finally {
       setLoading(false);
-      refreshLockRef.current = false;
     }
+    } while (refreshPendingRef.current);
+    refreshLockRef.current = false;
   }, []);
 
   // Browser history sync

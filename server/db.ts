@@ -657,16 +657,25 @@ export async function updatePesananStatus(idPesanan: number, status: StatusPesan
 
     // Restore stock if order transitions to Dibatalkan from non-cancelled
     if (status === 'Dibatalkan' && current.status !== 'Dibatalkan') {
-      const { data: details } = await sb.from('detail_pesanan').select('*').eq('id_pesanan', idPesanan);
-      if (details) {
-        for (const d of details as DetailPesanan[]) {
-          const { data: menuItem } = await sb.from('menu').select('stok').eq('id_menu', d.id_menu).single();
-          if (menuItem) {
-            await sb
-              .from('menu')
-              .update({ stok: Number(menuItem.stok) + Number(d.jumlah) })
-              .eq('id_menu', d.id_menu);
-          }
+      const { data: details, error: detErr } = await sb.from('detail_pesanan').select('*').eq('id_pesanan', idPesanan);
+      if (detErr) throw new Error(`Status berubah, tetapi rincian pesanan gagal dibaca: ${detErr.message}`);
+      for (const d of (details || []) as DetailPesanan[]) {
+        const { data: menuItem, error: menuErr } = await sb
+          .from('menu')
+          .select('stok')
+          .eq('id_menu', d.id_menu)
+          .single();
+        if (menuErr || !menuItem) continue; // menu sudah dihapus
+        const { data: updatedRows, error: stokErr } = await sb
+          .from('menu')
+          .update({ stok: Number(menuItem.stok) + Number(d.jumlah) })
+          .eq('id_menu', d.id_menu)
+          .select('id_menu');
+        if (stokErr) throw new Error(`Status berubah, tetapi stok gagal dikembalikan: ${stokErr.message}`);
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error(
+            'Status berubah, tetapi stok tidak dapat diperbarui. Periksa izin tulis tabel menu di Supabase (jalankan supabase/izin-tambahan.sql atau pakai SUPABASE_SERVICE_ROLE_KEY).'
+          );
         }
       }
     }
