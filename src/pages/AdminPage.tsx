@@ -1,11 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Check,
   CheckCircle2,
   ClipboardList,
-  Copy,
-  Database,
-  Download,
   Lock,
   LogOut,
   Minus,
@@ -19,10 +15,9 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { api, formatRupiah } from '../lib/api';
-import { isClientSupabaseConfigured } from '../lib/supabase';
 import type { Menu, Pelanggan, StatusPesanan } from '../types';
 
-type AdminTab = 'pesanan' | 'menu' | 'pelanggan' | 'integrasi';
+type AdminTab = 'pesanan' | 'menu' | 'pelanggan';
 
 const IMAGE_PRESETS = [
   { label: 'Indomie / Mie Instan', url: '/src/assets/images/menu_indomie_goreng_1796131193628.jpg' },
@@ -75,8 +70,6 @@ export function AdminPage() {
   const [menuGambar, setMenuGambar] = useState(IMAGE_PRESETS[0].url);
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
-  const [schemaSqlText, setSchemaSqlText] = useState<string>('');
-  const [copiedSql, setCopiedSql] = useState(false);
 
   const notify = useCallback((type: 'ok' | 'err', text: string) => {
     setActionNotice({ type, text });
@@ -125,12 +118,6 @@ export function AdminPage() {
       void loadPelanggan();
     }
   }, [adminToken, activeTab, pesanan.length, loadPelanggan]);
-
-  useEffect(() => {
-    if (adminToken && activeTab === 'integrasi' && !schemaSqlText) {
-      void api.getSchemaSql().then(setSchemaSqlText).catch(() => {});
-    }
-  }, [adminToken, activeTab, schemaSqlText]);
 
   const handleSetupAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,7 +373,6 @@ export function AdminPage() {
               { id: 'pesanan' as const, label: 'Pesanan Real-Time', icon: ClipboardList },
               { id: 'menu' as const, label: 'Kelola Menu & Stok', icon: UtensilsCrossed },
               { id: 'pelanggan' as const, label: 'Pelanggan & Pembayaran', icon: Users },
-              { id: 'integrasi' as const, label: 'Supabase & Vercel', icon: Database },
             ].map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -908,106 +894,6 @@ export function AdminPage() {
                     </div>
                   ))}
                 </div>
-              </div>
-            </section>
-          )}
-
-          {/* TAB 4: INTEGRASI SUPABASE & VERCEL */}
-          {activeTab === 'integrasi' && (
-            <section className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-stone-900">
-                    Integrasi Supabase PostgreSQL &amp; Deployment Vercel
-                  </h2>
-                  <p className="text-sm text-stone-600 mt-1">
-                    Konfigurasi penuh untuk menjalankan Burjo Sumber Rejeki di cloud Supabase + Vercel.
-                  </p>
-                </div>
-                <a
-                  href="/api/download-zip"
-                  download="burjo-sumber-rejeki.zip"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 shrink-0 self-start sm:self-auto"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Unduh Source (.zip)</span>
-                </a>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white border border-stone-200 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-stone-900">Status Koneksi Saat Ini</h3>
-                  <dl className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <dt className="text-stone-500">Provider Basis Data Server</dt>
-                      <dd className="font-mono font-semibold text-stone-900">
-                        {analytics?.database_provider === 'supabase' ? 'Supabase PostgreSQL' : 'Local Persistent Store'}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-stone-500">Supabase Client Realtime</dt>
-                      <dd className="font-mono font-semibold text-stone-900">
-                        {isClientSupabaseConfigured ? 'Terhubung' : 'Fallback WebSocket /ws'}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-stone-500">Vercel Serverless Config</dt>
-                      <dd className="font-mono font-semibold text-emerald-700">vercel.json &amp; /api/index.ts Siap</dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div className="bg-white border border-stone-200 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-stone-900">Environment Variables (Vercel / .env)</h3>
-                  <ul className="space-y-1.5 text-xs font-mono text-stone-700">
-                    <li>SUPABASE_URL=https://&lt;project-ref&gt;.supabase.co</li>
-                    <li>SUPABASE_SERVICE_ROLE_KEY=&lt;service-role-key&gt;</li>
-                    <li>VITE_SUPABASE_URL=https://&lt;project-ref&gt;.supabase.co</li>
-                    <li>VITE_SUPABASE_ANON_KEY=&lt;anon-key&gt;</li>
-                    <li>ADMIN_PASSCODE=&lt;kata-sandi-admin-anda&gt;</li>
-                  </ul>
-                </div>
-              </div>
-
-              <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between">
-                  <span className="text-xs font-mono font-semibold text-stone-700">supabase/schema.sql</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!schemaSqlText) return;
-                        await navigator.clipboard.writeText(schemaSqlText);
-                        setCopiedSql(true);
-                        setTimeout(() => setCopiedSql(false), 2500);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 border border-stone-300 rounded-md hover:bg-stone-50 cursor-pointer"
-                    >
-                      {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedSql ? 'Tersalin' : 'Salin SQL'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!schemaSqlText) return;
-                        const blob = new Blob([schemaSqlText], { type: 'text/sql;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'schema.sql';
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-stone-900 rounded-md hover:bg-stone-800 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Unduh</span>
-                    </button>
-                  </div>
-                </div>
-                <pre className="p-5 text-xs font-mono text-stone-700 overflow-x-auto max-h-96 bg-stone-50">
-                  {schemaSqlText || 'Memuat skema SQL...'}
-                </pre>
               </div>
             </section>
           )}
